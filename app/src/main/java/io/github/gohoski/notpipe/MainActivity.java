@@ -193,7 +193,7 @@ public class MainActivity extends BaseWatchActivity implements InstancesUpdater.
 
         // 手表壳：主界面有横向频道条，关掉滑动返回避免误触
         setSwipeBackEnabled(false);
-        bindTopBar(R.id.topbar, R.string.app_name);
+        bindTopBar(R.id.topbar, R.string.app_name, false);
         applyRoundPagePadding();
 
         listView = (AbsListView) findViewById(R.id.videos);

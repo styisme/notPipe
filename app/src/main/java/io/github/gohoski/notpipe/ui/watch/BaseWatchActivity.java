@@ -50,13 +50,23 @@ public class BaseWatchActivity extends Activity {
     }
 
     protected void bindTopBar(int topBarId, int titleResId) {
+        bindTopBar(topBarId, titleResId, true);
+    }
+
+    /**
+     * @param showBack 首页传 false：顶栏不显示返回箭头（照哔哩终端首页的处理），
+     *                 其余页面显示箭头，点箭头或整条顶栏都能退出。
+     */
+    protected void bindTopBar(int topBarId, int titleResId, boolean showBack) {
         topBarView = findViewById(topBarId);
-        if (topBarView != null && topBarView instanceof WatchTopBar) {
+        if (topBarView instanceof WatchTopBar) {
             WatchTopBar bar = (WatchTopBar) topBarView;
             if (titleResId != 0) {
                 bar.setTitle(getString(titleResId));
             }
-            bar.setShowBack(false);
+            bar.setShowBack(showBack);
+            // 首页不响应整条顶栏点击，避免误触直接退出应用
+            bar.setClickable(showBack);
         }
     }
 

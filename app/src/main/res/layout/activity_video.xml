@@ -43,7 +43,7 @@
                 <io.github.gohoski.notpipe.ui.AspectRatioVideoView
                     android:id="@+id/video"
                     android:layout_width="fill_parent"
-                    android:layout_height="fill_parent"
+                    android:layout_height="wrap_content"
                     android:layout_gravity="center"
                     android:scaleType="fitCenter" />
 
@@ -54,8 +54,8 @@
 
                 <ImageView
                     android:id="@+id/play"
-                    android:layout_width="56dp"
-                    android:layout_height="56dp"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
                     android:layout_gravity="center"
                     android:src="@android:drawable/ic_media_play" />
 

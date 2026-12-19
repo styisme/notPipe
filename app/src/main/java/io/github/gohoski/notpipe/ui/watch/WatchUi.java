@@ -56,8 +56,10 @@ public final class WatchUi {
         list.setPadding(h, dp(ctx, 4) + extraTop, h, dp(ctx, 12) + extraBottom);
         list.setScrollBarStyle(View.SCROLLBARS_INSIDE_OVERLAY);
         list.setVerticalScrollBarEnabled(false);
-        list.setDivider(null);
-        list.setDividerHeight(0);
+        if (list instanceof android.widget.ListView) {
+            ((android.widget.ListView) list).setDivider(null);
+            ((android.widget.ListView) list).setDividerHeight(0);
+        }
         // 卡片自带按下态，列表不再叠一层高亮
         list.setSelector(new android.graphics.drawable.ColorDrawable(0x00000000));
     }
