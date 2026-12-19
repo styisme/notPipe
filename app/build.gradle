@@ -1,29 +1,35 @@
 apply plugin: 'com.android.application'
-apply plugin: 'AndResGuard'
 
 android {
-    compileSdkVersion 29
-    buildToolsVersion "25.0.0"
+    // 手表 UI 重构：引入 wear-uikit 后，工具链按库的锁定版本执行（API 10+）
+    compileSdkVersion 30
+    buildToolsVersion "30.0.3"
     defaultConfig {
         applicationId "io.github.gohoski.notpipe"
-        minSdkVersion 1
+        minSdkVersion 10
         //noinspection OldTargetApi
         targetSdkVersion 25
-        versionCode 6
-        versionName "0.4.0dev"
+        versionCode 7
+        versionName "0.5.0dev"
         setProperty("archivesBaseName", "notPipe-$versionName") //e.g. notPipe-0.1.0-release.apk
     }
     buildTypes {
         release {
-            //Optimizations totally work down to API 1 and result in smaller file size.
+            //Optimizations still work on legacy devices and result in smaller file size.
             shrinkResources true //reduces apk size removing unused code
             minifyEnabled true //increase performance optimizing dex files (obfuscation)
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             signingConfig signingConfigs.debug
         }
     }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_7
+        targetCompatibility JavaVersion.VERSION_1_7
+    }
     lintOptions {
         disable 'MissingTranslation'
+        abortOnError false
+        checkReleaseBuilds false
     }
 }
 
@@ -31,24 +37,7 @@ repositories {
     maven { url "https://maven.aliyun.com/repository/jcenter" }
 }
 
-andResGuard {
-    mappingFile = null
-    use7zip = true
-    useSign = true
-    keepRoot = false
-    whiteList = [
-        "R.drawable.main_icon"
-    ]
-    compressFilePattern = [
-        "*.png",
-        "*.jpg",
-        "*.jpeg",
-        "*.gif",
-    ]
-    sevenzip {
-        artifact = 'com.tencent.mm:SevenZip:1.2.15'
-    }
-    digestalg = "SHA-1"
+dependencies {
+    // 内嵌的手表 UI 组件库（源自 styisme/wear-uikit，纯 Java、无 AndroidX）
+    implementation project(':uikit')
 }
-
-dependencies {}

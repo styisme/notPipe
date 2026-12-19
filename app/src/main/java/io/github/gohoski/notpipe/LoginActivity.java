@@ -1,6 +1,5 @@
 package io.github.gohoski.notpipe;
 
-import android.app.Activity;
 import android.os.Bundle;
 import android.view.KeyEvent;
 import android.view.View;
@@ -22,13 +21,14 @@ import io.github.gohoski.notpipe.api.Yt2009;
 import io.github.gohoski.notpipe.config.ConfigManager;
 import io.github.gohoski.notpipe.data.Account;
 import io.github.gohoski.notpipe.data.AuthPrompt;
+import io.github.gohoski.notpipe.ui.watch.BaseWatchActivity;
 import io.github.gohoski.notpipe.util.LegacyTask;
 
 /**
  * Created by Gleb on 29.08.2026.
  * Handles device-code login for yt2009 and stub for YTFixer.
  */
-public class LoginActivity extends Activity {
+public class LoginActivity extends BaseWatchActivity {
 
     private LinearLayout stageSelect;
     private LinearLayout stageCode;
@@ -72,6 +72,7 @@ public class LoginActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_login);
+        bindTopBar(R.id.topbar, R.string.login);
 
         stageSelect = (LinearLayout) findViewById(R.id.stage_select);
         stageCode = (LinearLayout) findViewById(R.id.stage_code);

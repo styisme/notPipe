@@ -27,8 +27,6 @@ import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.ProgressBar;
 import android.widget.ScrollView;
-import android.widget.TabHost;
-import android.widget.TabWidget;
 import android.widget.TextView;
 import android.widget.Toast;
 import android.widget.PopupMenu;
@@ -49,13 +47,16 @@ import io.github.gohoski.notpipe.data.ChannelInfo;
 import io.github.gohoski.notpipe.data.VideoInfo;
 import io.github.gohoski.notpipe.ui.AutoCompleteAdapter;
 import io.github.gohoski.notpipe.ui.VideoAdapter;
+import io.github.gohoski.notpipe.ui.watch.BaseWatchActivity;
+import io.github.gohoski.notpipe.ui.watch.WatchTabStrip;
+import io.github.gohoski.notpipe.ui.watch.WatchUi;
 import io.github.gohoski.notpipe.util.ChannelIconResolver;
 import io.github.gohoski.notpipe.util.ImageLoader;
 import io.github.gohoski.notpipe.util.InstancesUpdater;
 import io.github.gohoski.notpipe.util.LegacyTask;
 import io.github.gohoski.notpipe.util.SearchKeyboard;
 
-public class MainActivity extends Activity implements InstancesUpdater.OnInstancesUpdatedListener {
+public class MainActivity extends BaseWatchActivity implements InstancesUpdater.OnInstancesUpdatedListener {
     private static final String STATE_SEARCH_QUERY = "search_query";
     private static final String STATE_IS_SEARCH_MODE = "is_search_mode";
     private static final String STATE_IS_RECOMMENDATIONS = "is_recommendations";
@@ -190,7 +191,13 @@ public class MainActivity extends Activity implements InstancesUpdater.OnInstanc
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
+        // 手表壳：主界面有横向频道条，关掉滑动返回避免误触
+        setSwipeBackEnabled(false);
+        bindTopBar(R.id.topbar, R.string.app_name);
+        applyRoundPagePadding();
+
         listView = (AbsListView) findViewById(R.id.videos);
+        WatchUi.applyListInsets(listView, 0, 0);
         final ProgressBar loading = (ProgressBar) findViewById(R.id.loading);
         final LinearLayout noPopular = (LinearLayout) findViewById(R.id.no_popular);
         context = this;
@@ -361,64 +368,22 @@ public class MainActivity extends Activity implements InstancesUpdater.OnInstanc
             setAdapterForView(listView, adapter);
         }
 
-        TabHost tabHost = findViewById(R.id.tabHost);
-        if (tabHost != null) {
-            tabHost.setup();
-
-            TabHost.TabSpec tabSpec = tabHost.newTabSpec("home");
-            tabSpec.setContent(R.id.home);
-            safeSetIndicator(tabSpec, getString(R.string.tab_home), R.drawable.ic_home);
-            tabHost.addTab(tabSpec);
-
-            tabSpec = tabHost.newTabSpec("subscriptions");
-            tabSpec.setContent(R.id.subscriptions);
-            safeSetIndicator(tabSpec, getString(R.string.tab_subscriptions), R.drawable.ic_subscriptions);
-            tabHost.addTab(tabSpec);
-
-            tabSpec = tabHost.newTabSpec("you");
-            tabSpec.setContent(R.id.me);
-            safeSetIndicator(tabSpec, getString(R.string.tab_you), R.drawable.ic_user);
-            tabHost.addTab(tabSpec);
-
-            tabHost.setCurrentTab(0);
-
-            TabWidget tabWidget = tabHost.getTabWidget();
-            removeTabStrip(tabWidget);
-            int compactHeight = (int) TypedValue.applyDimension(
-                    TypedValue.COMPLEX_UNIT_DIP, 42f, getResources().getDisplayMetrics());
-            String[] titles = new String[] {
+        // 药丸分页条取代原生 TabHost（哔哩终端在手表上同样不用 TabWidget）
+        WatchTabStrip tabStrip = (WatchTabStrip) findViewById(R.id.tab_strip);
+        if (tabStrip != null) {
+            tabStrip.setTabs(new String[] {
                     getString(R.string.tab_home),
                     getString(R.string.tab_subscriptions),
                     getString(R.string.tab_you)
-            };
-            int[] iconResIds = new int[] { R.drawable.ic_home, R.drawable.ic_subscriptions, R.drawable.ic_user };
-            for (int i = 0; i < tabWidget.getChildCount(); i++) {
-                View tabView = tabWidget.getChildAt(i);
-                tabView.setBackgroundResource(R.drawable.tab_selector);
-                tabView.setPadding(0, 0, 0, 0);
-                if (tabView.getLayoutParams() != null) {
-                    tabView.getLayoutParams().height = compactHeight;
-                }
-                if (tabView instanceof ViewGroup && tabView.findViewById(R.id.tab_icon) == null) {
-                    ViewGroup vg = (ViewGroup) tabView;
-                    vg.removeAllViews();
-                    View customIndicator = createTabIndicator(titles[i], iconResIds[i]);
-                    vg.addView(customIndicator, new LinearLayout.LayoutParams(
-                            ViewGroup.LayoutParams.FILL_PARENT,
-                            ViewGroup.LayoutParams.FILL_PARENT));
-                }
-            }
-            tabHost.setOnTabChangedListener(new TabHost.OnTabChangeListener() {
+            });
+            tabStrip.setOnTabChangedListener(new WatchTabStrip.OnTabChangedListener() {
                 @Override
-                public void onTabChanged(String tabId) {
-                    if ("subscriptions".equals(tabId)) {
-                        loadSubscriptions();
-                    } else if ("you".equals(tabId)) {
-                        loadYouTabData();
-                    }
+                public void onTabChanged(int index) {
+                    showTab(index);
                 }
             });
         }
+        showTab(0);
 
         setupSubscriptionsList();
 
@@ -440,6 +405,17 @@ public class MainActivity extends Activity implements InstancesUpdater.OnInstanc
                 @Override
                 public void onClick(View v) {
                     startActivityForResult(new Intent(MainActivity.this, LoginActivity.class), REQUEST_LOGIN);
+                }
+            });
+        }
+
+        // 没有 ActionBar 之后，设置入口放到“我的”页
+        View meSettingsBtn = findViewById(R.id.btn_me_settings);
+        if (meSettingsBtn != null) {
+            meSettingsBtn.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    startActivity(new Intent(MainActivity.this, SettingsActivity.class));
                 }
             });
         }
@@ -477,6 +453,31 @@ public class MainActivity extends Activity implements InstancesUpdater.OnInstanc
         }
     }
 
+    /**
+     * 切换三个主页签：热门 / 订阅 / 我的。
+     */
+    private void showTab(int index) {
+        View home = findViewById(R.id.home);
+        View subscriptions = findViewById(R.id.subscriptions);
+        View me = findViewById(R.id.me);
+        if (home != null) home.setVisibility(index == 0 ? View.VISIBLE : View.GONE);
+        if (subscriptions != null) subscriptions.setVisibility(index == 1 ? View.VISIBLE : View.GONE);
+        if (me != null) me.setVisibility(index == 2 ? View.VISIBLE : View.GONE);
+
+        WatchTabStrip strip = (WatchTabStrip) findViewById(R.id.tab_strip);
+        if (strip != null && strip.getCurrentTab() != index) {
+            strip.setCurrentTab(index);
+        }
+        setPageTitle(getString(index == 0 ? R.string.tab_home
+                : index == 1 ? R.string.tab_subscriptions : R.string.tab_you));
+
+        if (index == 1) {
+            loadSubscriptions();
+        } else if (index == 2) {
+            loadYouTabData();
+        }
+    }
+
     @Override
     protected void onStop() {
         super.onStop();
@@ -509,43 +510,6 @@ public class MainActivity extends Activity implements InstancesUpdater.OnInstanc
         ImageLoader.releaseView(meChannelIcon);
         if (ImageLoader.isLowRam()) {
             ImageLoader.clearCache();
-        }
-    }
-
-    private View createTabIndicator(String title, int iconResId) {
-        View view = LayoutInflater.from(this).inflate(R.layout.tab_indicator, null);
-        ImageView icon = view.findViewById(R.id.tab_icon);
-        TextView text = view.findViewById(R.id.tab_title);
-
-        if (iconResId != 0) {
-            icon.setImageResource(iconResId);
-            icon.setVisibility(View.VISIBLE);
-        } else {
-            icon.setVisibility(View.GONE);
-        }
-
-        text.setText(title);
-        return view;
-    }
-
-    private void safeSetIndicator(TabHost.TabSpec tabSpec, String title, int iconResId) {
-        try {
-            // Reflection for Android 1.6+ (API 4+) custom view indicator
-            View indicatorView = createTabIndicator(title, iconResId);
-            java.lang.reflect.Method setIndicatorMethod = TabHost.TabSpec.class.getMethod("setIndicator", View.class);
-            setIndicatorMethod.invoke(tabSpec, indicatorView);
-        } catch (Exception e) {
-            // Fallback for Android 1.5 (API 3)
-            try {
-                if (iconResId != 0) {
-                    android.graphics.drawable.Drawable icon = getResources().getDrawable(iconResId);
-                    tabSpec.setIndicator(title, icon);
-                } else {
-                    tabSpec.setIndicator(title);
-                }
-            } catch (Exception ex) {
-                tabSpec.setIndicator(title);
-            }
         }
     }
 
@@ -1348,41 +1312,9 @@ public class MainActivity extends Activity implements InstancesUpdater.OnInstanc
             View noPopularView = findViewById(R.id.no_popular);
             if (noPopularView != null) noPopularView.setVisibility(View.GONE);
             // Switch to Home tab to show new feed
-            try {
-                TabHost tabHost = (TabHost) findViewById(R.id.tabHost);
-                if (tabHost != null) tabHost.setCurrentTab(0);
-            } catch (Exception ignored) {}
+            WatchTabStrip strip = (WatchTabStrip) findViewById(R.id.tab_strip);
+            if (strip != null) strip.setCurrentTab(0);
             new PopularTask().execute();
-        }
-    }
-
-    /**
-     * Removes the bottom strip lines underneath TabWidget across all Android versions.
-     */
-    private void removeTabStrip(TabWidget tabWidget) {
-        if (tabWidget == null) return;
-
-        // Android 1.6+ (API Level 4+)
-        try {
-            java.lang.reflect.Method setStripEnabled = tabWidget.getClass().getMethod("setStripEnabled", boolean.class);
-            setStripEnabled.invoke(tabWidget, false);
-        } catch (Exception ignored) {}
-
-        // Android 1.5 (API Level 3) fallback: disable internal drawing flag
-        try {
-            java.lang.reflect.Field drawStripsField = tabWidget.getClass().getDeclaredField("mDrawBottomStrips");
-            drawStripsField.setAccessible(true);
-            drawStripsField.setBoolean(tabWidget, false);
-        } catch (Exception ignored) {}
-
-        // Replace strip drawables with a transparent ColorDrawable
-        String[] stripFields = new String[] { "mBottomLeftStrip", "mBottomRightStrip", "mLeftStrip", "mRightStrip" };
-        for (int i = 0; i < stripFields.length; i++) {
-            try {
-                java.lang.reflect.Field field = tabWidget.getClass().getDeclaredField(stripFields[i]);
-                field.setAccessible(true);
-                field.set(tabWidget, new android.graphics.drawable.ColorDrawable(0));
-            } catch (Exception ignored) {}
         }
     }
 

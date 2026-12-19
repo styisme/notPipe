@@ -1,2 +1,4 @@
 include ':app'
+include ':uikit'
+project(':uikit').projectDir = new File(rootDir, 'uikit')
 rootProject.name='notPipe'

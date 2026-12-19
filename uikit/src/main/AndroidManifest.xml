@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="org.uikit">
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <application>
+        <activity android:name=".UikitFullListActivity" android:exported="false" />
+        <activity android:name=".UikitFullInputActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".UikitFullTextActivity" android:exported="false" />
+            <activity android:name=".UikitPickerActivity" android:exported="false" />
+            <activity android:name=".UikitFullConfirmActivity" android:exported="false" />
+            <activity android:name=".UikitImageViewerActivity" android:exported="false" />
+            <activity android:name=".UikitDatePickerActivity" android:exported="false" />
+        </application>
+</manifest>

@@ -1,15 +1,15 @@
 // Top-level build file where you can add configuration options common to all sub-projects/modules.
+// 工具链与内嵌的 wear-uikit 保持一致：JDK 8 + Gradle 5.6.4 + AGP 3.6.3 + compileSdk 30
 
 buildscript {
     repositories {
-        maven { url "https://gohoski.github.io/android-legacy-maven/" }
+        google()
         mavenCentral()
-        maven { url "https://dl.google.com/dl/android/maven2/" }
+        maven { url "https://gohoski.github.io/android-legacy-maven/" }
         maven { url "https://maven.aliyun.com/repository/jcenter" }
     }
     dependencies {
-        classpath 'com.android.tools.build:gradle:2.3.2'
-        classpath 'com.tencent.mm:AndResGuard-gradle-plugin:1.2.15'
+        classpath 'com.android.tools.build:gradle:3.6.3'
 
         // NOTE: Do not place your application dependencies here; they belong
         // in the individual module build.gradle files
@@ -18,8 +18,9 @@ buildscript {
 
 allprojects {
     repositories {
-        maven { url "https://gohoski.github.io/android-legacy-maven/" }
+        google()
         mavenCentral()
+        maven { url "https://gohoski.github.io/android-legacy-maven/" }
     }
 }
 

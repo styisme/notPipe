@@ -6,7 +6,12 @@
     android:orientation="vertical"
     android:focusable="true"
     android:focusableInTouchMode="true">
-    
+
+    <io.github.gohoski.notpipe.ui.watch.WatchTopBar
+        android:id="@+id/topbar"
+        android:layout_width="fill_parent"
+        android:layout_height="@dimen/topbar_height" />
+
     <ScrollView 
         android:layout_width="fill_parent"
         android:layout_height="0dp"
@@ -17,7 +22,96 @@
             android:orientation="vertical"
             android:layout_width="fill_parent"
             android:layout_height="wrap_content"
-            android:padding="16dp">
+            android:paddingLeft="@dimen/page_padding_horizontal"
+            android:paddingRight="@dimen/page_padding_horizontal"
+            android:paddingTop="4dp"
+            android:paddingBottom="8dp">
+
+            <!-- 外观：对应 wear-uikit 的缩放 / 主题 / 屏幕形状开关 -->
+            <TextView
+                style="@style/Watch.Section"
+                android:layout_width="fill_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/watch_ui_section" />
+
+            <LinearLayout
+                android:layout_width="fill_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/watch_card"
+                android:orientation="vertical"
+                android:padding="6dp">
+
+                <LinearLayout
+                    android:layout_width="fill_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/watch_ui_scale"
+                        android:textSize="@dimen/text_body" />
+
+                    <Spinner
+                        android:id="@+id/ui_scale_spinner"
+                        android:layout_width="wrap_content"
+                        android:layout_height="32dp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="fill_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/watch_ui_theme"
+                        android:textSize="@dimen/text_body" />
+
+                    <Spinner
+                        android:id="@+id/ui_theme_spinner"
+                        android:layout_width="wrap_content"
+                        android:layout_height="32dp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="fill_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/watch_ui_shape"
+                        android:textSize="@dimen/text_body" />
+
+                    <Spinner
+                        android:id="@+id/ui_shape_spinner"
+                        android:layout_width="wrap_content"
+                        android:layout_height="32dp" />
+                </LinearLayout>
+
+                <CheckBox
+                    android:id="@+id/ui_low_perf_chk"
+                    android:layout_width="fill_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/watch_ui_low_perf"
+                    android:textSize="@dimen/text_caption" />
+
+                <CheckBox
+                    android:id="@+id/ui_chin_chk"
+                    android:layout_width="fill_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/watch_ui_chin"
+                    android:textSize="@dimen/text_caption" />
+            </LinearLayout>
 
             <TextView
                 android:layout_width="fill_parent"
@@ -300,20 +394,28 @@
     </ScrollView>
 
     <LinearLayout
-        android:orientation="horizontal"
         android:layout_width="fill_parent"
-        android:layout_height="wrap_content">
-        
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:paddingLeft="@dimen/page_padding_horizontal"
+        android:paddingRight="@dimen/page_padding_horizontal"
+        android:paddingTop="4dp"
+        android:paddingBottom="4dp">
+
         <Button
             android:id="@+id/cancel"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@android:string/cancel"/>
-            
+            android:layout_width="0dp"
+            android:layout_height="38dp"
+            android:layout_marginRight="4dp"
+            android:layout_weight="1"
+            android:text="@android:string/cancel" />
+
         <Button
             android:id="@+id/ok"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@android:string/ok"/>
+            android:layout_width="0dp"
+            android:layout_height="38dp"
+            android:layout_marginLeft="4dp"
+            android:layout_weight="1"
+            android:text="@android:string/ok" />
     </LinearLayout>
 </LinearLayout>

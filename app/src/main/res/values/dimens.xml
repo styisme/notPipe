@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 页面与卡片节奏：参照哔哩终端的 6dp 页边距 / 2dp 行距 / 6dp 卡片圆角，
+         手表屏幕更小，圆角与内边距按比例放大一点，避免视觉发糊 -->
+    <dimen name="page_padding_horizontal">10dp</dimen>
+    <dimen name="list_margin_vertical">3dp</dimen>
+    <dimen name="card_padding">8dp</dimen>
+    <dimen name="card_round">14dp</dimen>
+    <dimen name="card_stroke">1dp</dimen>
+    <dimen name="topbar_height">36dp</dimen>
+    <dimen name="text_title">14sp</dimen>
+    <dimen name="text_body">13sp</dimen>
+    <dimen name="text_caption">11sp</dimen>
+</resources>

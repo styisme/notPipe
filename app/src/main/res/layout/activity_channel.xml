@@ -1,148 +1,166 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
-    android:orientation="vertical"
     android:layout_width="fill_parent"
-    android:layout_height="fill_parent">
-    <!--layout for phones-->
+    android:layout_height="fill_parent"
+    android:background="@color/bg"
+    android:orientation="vertical">
 
+    <io.github.gohoski.notpipe.ui.watch.WatchTopBar
+        android:id="@+id/topbar"
+        android:layout_width="fill_parent"
+        android:layout_height="@dimen/topbar_height" />
+
+    <!-- 频道横幅保留但压扁，小屏上不抢列表空间 -->
     <ImageView
         android:id="@+id/banner"
         android:layout_width="fill_parent"
-        android:layout_height="wrap_content"
-        android:adjustViewBounds="true"/>
+        android:layout_height="44dp"
+        android:adjustViewBounds="true"
+        android:scaleType="centerCrop" />
 
     <LinearLayout
         android:id="@+id/channel"
         android:layout_width="fill_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal"
+        android:layout_marginLeft="@dimen/page_padding_horizontal"
+        android:layout_marginRight="@dimen/page_padding_horizontal"
+        android:background="@drawable/watch_card"
         android:gravity="center_vertical"
-        android:paddingLeft="16dp"
-        android:paddingTop="8dp"
-        android:paddingBottom="8dp"
+        android:orientation="horizontal"
+        android:padding="6dp"
         android:visibility="gone"
         tools:visibility="visible">
+
         <ImageView
             android:id="@+id/thumbnail"
-            android:layout_width="60dp"
-            android:layout_height="60dp"
-            tools:src="@android:drawable/ic_popup_sync"/>
+            android:layout_width="30dp"
+            android:layout_height="30dp"
+            android:scaleType="centerCrop"
+            tools:src="@android:drawable/ic_popup_sync" />
+
         <LinearLayout
             android:layout_width="fill_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingLeft="10dp">
+            android:paddingLeft="8dp">
+
             <TextView
                 android:id="@+id/title"
-                android:layout_width="wrap_content"
+                android:layout_width="fill_parent"
                 android:layout_height="wrap_content"
-                tools:text="Goida"
-                android:textSize="18sp"
+                android:ellipsize="end"
+                android:singleLine="true"
+                android:textColor="@color/text_primary"
+                android:textSize="12sp"
                 android:textStyle="bold"
-                android:textColor="@android:color/primary_text_dark_nodisable"/>
+                tools:text="Goida" />
+
             <TextView
                 android:id="@+id/subscribers"
-                android:layout_width="wrap_content"
+                android:layout_width="fill_parent"
                 android:layout_height="wrap_content"
-                tools:text="417 тыс. подписчиков"/>
+                android:ellipsize="end"
+                android:singleLine="true"
+                android:textColor="@color/text_secondary"
+                android:textSize="10sp"
+                tools:text="417K subscribers" />
+
             <TextView
                 android:id="@+id/description"
-                android:layout_width="wrap_content"
+                android:layout_width="fill_parent"
                 android:layout_height="wrap_content"
-                tools:text="Lorem ipsum dolor sit amet, consectetur adipiscing elit."
-                android:singleLine="true"/>
+                android:ellipsize="end"
+                android:singleLine="true"
+                android:textColor="@color/text_tertiary"
+                android:textSize="10sp"
+                tools:text="Description" />
         </LinearLayout>
     </LinearLayout>
+
+    <io.github.gohoski.notpipe.ui.watch.WatchTabStrip
+        android:id="@+id/channel_tabs"
+        android:layout_width="fill_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginLeft="@dimen/page_padding_horizontal"
+        android:layout_marginRight="@dimen/page_padding_horizontal"
+        android:layout_marginTop="2dp"
+        android:visibility="gone"
+        tools:visibility="visible" />
 
     <ProgressBar
         android:id="@+id/loading"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="center_horizontal"
-        android:layout_marginTop="16dp"
-        tools:visibility="gone"/>
+        android:layout_marginTop="12dp"
+        tools:visibility="gone" />
 
-    <io.github.gohoski.notpipe.ui.FixedTabHost
-        android:id="@android:id/tabhost"
+    <FrameLayout
+        android:id="@+id/channel_tab_content"
         android:layout_width="fill_parent"
-        android:layout_height="fill_parent"
-        android:visibility="gone"
-        tools:visibility="visible">
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
         <LinearLayout
+            android:id="@+id/for_you"
             android:layout_width="fill_parent"
             android:layout_height="fill_parent"
-            android:orientation="vertical">
-            <TabWidget
-                android:id="@android:id/tabs"
+            android:orientation="vertical"
+            android:visibility="gone"
+            tools:visibility="visible">
+
+            <ProgressBar
+                android:id="@+id/for_you_loading"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal" />
+
+            <io.github.gohoski.notpipe.ui.watch.WatchList
+                android:id="@+id/for_you_list"
+                android:layout_width="fill_parent"
+                android:layout_height="fill_parent"
+                android:clipToPadding="false"
+                tools:listitem="@layout/item_video_compact"
+                android:visibility="gone" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/videos"
+            android:layout_width="fill_parent"
+            android:layout_height="fill_parent"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <Spinner
+                android:id="@+id/sorting_spinner"
+                android:layout_width="wrap_content"
+                android:layout_height="32dp"
+                android:layout_marginLeft="@dimen/page_padding_horizontal" />
+
+            <ProgressBar
+                android:id="@+id/videos_loading"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal" />
+
+            <TextView
+                android:id="@+id/no_videos"
                 android:layout_width="fill_parent"
                 android:layout_height="wrap_content"
-                android:paddingLeft="16dp"
-                android:paddingRight="16dp">
-            </TabWidget>
-            <FrameLayout
-                android:id="@android:id/tabcontent"
+                android:gravity="center"
+                android:padding="12dp"
+                android:text="@string/no_videos"
+                android:textColor="@color/text_secondary"
+                android:visibility="gone" />
+
+            <io.github.gohoski.notpipe.ui.watch.WatchList
+                android:id="@+id/videos_list"
                 android:layout_width="fill_parent"
-                android:layout_height="fill_parent">
-                <LinearLayout
-                    android:id="@+id/for_you"
-                    android:layout_width="fill_parent"
-                    android:layout_height="fill_parent"
-                    android:orientation="vertical"
-                    android:visibility="gone"
-                    tools:visibility="visible">
-                    <ProgressBar
-                        android:id="@+id/for_you_loading"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_gravity="center_horizontal"/>
-                    <ListView
-                        android:id="@+id/for_you_list"
-                        android:layout_width="fill_parent"
-                        android:layout_height="fill_parent"
-                        tools:listitem="@layout/item_video_compact"
-                        android:clickable="true"
-                        android:choiceMode="none"
-                        android:visibility="gone"
-                        tools:visibility="visible"/>
-                </LinearLayout>
-                <LinearLayout
-                    android:id="@+id/videos"
-                    android:layout_width="fill_parent"
-                    android:layout_height="fill_parent"
-                    android:orientation="vertical"
-                    android:visibility="gone"
-                    tools:visibility="visible">
-                    <Spinner
-                        android:id="@+id/sorting_spinner"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"/>
-                    <ProgressBar
-                        android:id="@+id/videos_loading"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_gravity="center_horizontal"/>
-                    <TextView
-                        android:id="@+id/no_videos"
-                        android:layout_width="fill_parent"
-                        android:layout_height="wrap_content"
-                        android:gravity="center"
-                        android:text="@string/no_videos"
-                        android:padding="16dp"
-                        android:visibility="gone"/>
-                    <ListView
-                        android:id="@+id/videos_list"
-                        android:layout_width="fill_parent"
-                        android:layout_height="fill_parent"
-                        android:clipToPadding="false"
-                        android:scrollbarStyle="outsideOverlay"
-                        tools:listitem="@layout/item_video_compact"
-                        android:clickable="true"
-                        android:choiceMode="none"
-                        android:visibility="gone"
-                        tools:visibility="visible"/>
-                </LinearLayout>
-            </FrameLayout>
+                android:layout_height="fill_parent"
+                android:clipToPadding="false"
+                tools:listitem="@layout/item_video_compact"
+                android:visibility="gone" />
         </LinearLayout>
-    </io.github.gohoski.notpipe.ui.FixedTabHost>
+    </FrameLayout>
 </LinearLayout>

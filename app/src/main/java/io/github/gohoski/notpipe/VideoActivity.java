@@ -34,8 +34,6 @@ import android.widget.MediaController;
 import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.Spinner;
-import android.widget.TabHost;
-import android.widget.TabWidget;
 import android.widget.TextView;
 import android.widget.Toast;
 import android.widget.VideoView;
@@ -68,12 +66,14 @@ import io.github.gohoski.notpipe.ui.AdapterLinearLayout;
 import io.github.gohoski.notpipe.ui.AspectRatioVideoView;
 import io.github.gohoski.notpipe.ui.ChannelIconRefreshable;
 import io.github.gohoski.notpipe.ui.CommentAdapter;
+import io.github.gohoski.notpipe.ui.watch.BaseWatchActivity;
+import io.github.gohoski.notpipe.ui.watch.WatchTabStrip;
 import io.github.gohoski.notpipe.ui.VideoAdapter;
 import io.github.gohoski.notpipe.util.ChannelIconResolver;
 import io.github.gohoski.notpipe.util.ImageLoader;
 import io.github.gohoski.notpipe.util.LegacyTask;
 
-public class VideoActivity extends Activity {
+public class VideoActivity extends BaseWatchActivity {
     String videoId;
     LinearLayout videoLayout;
     FrameLayout videoFrame;
@@ -192,22 +192,18 @@ public class VideoActivity extends Activity {
         relatedAdapter.setChannelIconResolveListener(iconListener);
         commentsAdapter.setChannelIconResolveListener(iconListener);
 
+        bindTopBar(R.id.topbar, R.string.app_name);
         setupViewReferences();
         setupAdapters();
-        setupTabHost();
-        // Hide the tabs panel initially so we don't start loading tabs before the main video loads
-        View tabHost = findViewById(android.R.id.tabhost);
-        if (tabHost != null) {
-            tabHost.setVisibility(View.GONE);
+        setupWatchTabs();
+        // 视频主信息回来之前先收起相关视频 / 评论
+        View tabsSection = findViewById(R.id.tabs_section);
+        if (tabsSection != null) {
+            tabsSection.setVisibility(View.GONE);
         }
 
-        // Apply orientation configuration
-        if (isTablet()) {
-            applyTabletLayout(getResources().getConfiguration().orientation);
-        } else {
-            View fsButton = findViewById(R.id.full_screen);
-            if (fsButton != null) fsButton.setVisibility(View.GONE);
-        }
+        View fsButton = findViewById(R.id.full_screen);
+        if (fsButton != null) fsButton.setVisibility(View.GONE);
 
         videoView.setVisibility(View.GONE);
         applyOpenCoreLayoutFix();
@@ -239,9 +235,7 @@ public class VideoActivity extends Activity {
             @Override
             public void onIconResolved(final String channelId, final String url) {
                 if (url == null || url.length() == 0) return;
-                TabHost tabHost = (TabHost) findViewById(android.R.id.tabhost);
-                if (tabHost == null) return;
-                String currentTab = tabHost.getCurrentTabTag();
+                String currentTab = currentTabTag();
                 if ("related".equals(currentTab)) {
                     refreshChannelIcons(relatedAdapter, relatedList, relatedLoaded, channelId);
                 } else if ("comments".equals(currentTab)) {
@@ -294,17 +288,14 @@ public class VideoActivity extends Activity {
                 }
             }
             int currentListHeight = 0;
-            TabHost tabHost = (TabHost) findViewById(android.R.id.tabhost);
-            if (tabHost != null) {
-                String currentTab = tabHost.getCurrentTabTag();
-                View activeView = null;
-                if ("related".equals(currentTab) && relatedLoaded) {
-                    activeView = relatedList;
-                } else if ("comments".equals(currentTab) && commentsLoaded) {
-                    activeView = commentsList;
-                }
-                if (activeView != null) currentListHeight = activeView.getHeight();
+            String currentTab = currentTabTag();
+            View activeView = null;
+            if ("related".equals(currentTab) && relatedLoaded) {
+                activeView = relatedList;
+            } else if ("comments".equals(currentTab) && commentsLoaded) {
+                activeView = commentsList;
             }
+            if (activeView != null) currentListHeight = activeView.getHeight();
             if (currentListHeight != lastListHeight || lastListHeight == -1) {
                 lastListHeight = currentListHeight;
                 shouldCheck = true;
@@ -318,10 +309,7 @@ public class VideoActivity extends Activity {
      * Identifies exactly which views are on the screen and loads their images.
      */
     private void checkVisibleItems() {
-        TabHost tabHost = (TabHost) findViewById(android.R.id.tabhost);
-        if (tabHost == null) return;
-
-        String currentTab = tabHost.getCurrentTabTag();
+        String currentTab = currentTabTag();
         View activeView = null;
 
         if ("related".equals(currentTab) && relatedLoaded) {
@@ -605,27 +593,6 @@ public class VideoActivity extends Activity {
                 decorView.getClass().getMethod("setSystemUiVisibility", int.class).invoke(decorView, 0);
             }
         } catch (Exception ignored) {}
-    }
-
-    private void hideDummyTab() {
-        // The dummy tab is only added on tablets running Android 3.0+ (see setupTabHost); elsewhere the first tab is a real one
-        if (!isTablet() || NotPipe.SDK < 11) return;
-        final TabHost tabHost = (TabHost) findViewById(android.R.id.tabhost);
-        if (tabHost != null && tabHost.getTabWidget() != null && tabHost.getTabWidget().getChildCount() > 0) {
-            tabHost.getTabWidget().post(new Runnable() {
-                @Override
-                public void run() {
-                    View dummyTab = tabHost.getTabWidget().getChildAt(0);
-                    dummyTab.setVisibility(View.GONE);
-                    ViewGroup.LayoutParams params = dummyTab.getLayoutParams();
-                    if (params != null) {
-                        params.width = 0;
-                        params.height = 0;
-                        dummyTab.setLayoutParams(params);
-                    }
-                }
-            });
-        }
     }
 
     private void applyOpenCoreLayoutFix() {
@@ -1276,17 +1243,10 @@ public class VideoActivity extends Activity {
         }
 
         if (isTablet()) {
-            applyTabletLayout(newConfig.orientation);
-
-            // Tablets stay in fullscreen on rotation if manually toggled
-            if (isFullscreenMode) {
-                enterFullscreenMode();
-            } else {
-                if (videoView != null) {
-                    videoView.requestLayout();
-                    videoView.invalidate();
-                    ((AspectRatioVideoView) videoView).forceLayoutUpdate();
-                }
+            if (videoView != null) {
+                videoView.requestLayout();
+                videoView.invalidate();
+                ((AspectRatioVideoView) videoView).forceLayoutUpdate();
             }
         } else {
             // For phones:
@@ -1303,110 +1263,14 @@ public class VideoActivity extends Activity {
         }
     }
 
-    private void applyTabletLayout(int orientation) {
-        LinearLayout mainContentLayout = (LinearLayout) findViewById(R.id.main_content_layout);
-        View videoLayout = findViewById(R.id.video_layout);
-        ViewGroup portraitTabContainer = (ViewGroup) findViewById(R.id.portrait_tab_container);
-        ViewGroup landscapeTabContainer = (ViewGroup) findViewById(R.id.landscape_tab_container);
-        TabHost tabHost = (TabHost) findViewById(android.R.id.tabhost);
-        View tabsScrollView = findViewById(R.id.tabs_scroll_view);
-        View fsButton = findViewById(R.id.full_screen);
-
-        if (mainContentLayout == null || videoLayout == null || portraitTabContainer == null
-                || landscapeTabContainer == null || tabHost == null) {
-            return;
-        }
-
-        if (fsButton != null) {
-            // Only visible in tablet landscape layout, and only if NOT currently in fullscreen
-            if (orientation == Configuration.ORIENTATION_LANDSCAPE && !isFullscreenMode) {
-                fsButton.setVisibility(View.VISIBLE);
-            } else {
-                fsButton.setVisibility(View.GONE);
-            }
-        }
-
-        // Detach TabHost from its current parent
-        ViewGroup currentParent = (ViewGroup) tabHost.getParent();
-        if (currentParent != null) {
-            currentParent.removeView(tabHost);
-        }
-
-        if (orientation == Configuration.ORIENTATION_LANDSCAPE) {
-            mainContentLayout.setOrientation(LinearLayout.HORIZONTAL);
-
-            LinearLayout.LayoutParams videoParams = new LinearLayout.LayoutParams(
-                    0,
-                    ViewGroup.LayoutParams.FILL_PARENT,
-                    6.0f
-            );
-            videoLayout.setLayoutParams(videoParams);
-
-            LinearLayout.LayoutParams tabParams = new LinearLayout.LayoutParams(
-                    0,
-                    ViewGroup.LayoutParams.FILL_PARENT,
-                    3.5f
-            );
-            landscapeTabContainer.setLayoutParams(tabParams);
-
-            landscapeTabContainer.setVisibility(isFullscreenMode ? View.GONE : View.VISIBLE);
-            portraitTabContainer.setVisibility(View.GONE);
-
-            landscapeTabContainer.addView(tabHost, new FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.FILL_PARENT,
-                    ViewGroup.LayoutParams.FILL_PARENT
-            ));
-
-            if (tabsScrollView != null) {
-                tabsScrollView.getLayoutParams().height = ViewGroup.LayoutParams.FILL_PARENT;
-                tabsScrollView.requestLayout();
-            }
-        } else {
-            mainContentLayout.setOrientation(LinearLayout.VERTICAL);
-
-            LinearLayout.LayoutParams videoParams = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.FILL_PARENT,
-                    ViewGroup.LayoutParams.FILL_PARENT,
-                    1.0f
-            );
-            videoLayout.setLayoutParams(videoParams);
-
-            landscapeTabContainer.setVisibility(View.GONE);
-            portraitTabContainer.setVisibility(isFullscreenMode ? View.GONE : View.VISIBLE);
-
-            portraitTabContainer.addView(tabHost, new FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.FILL_PARENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT
-            ));
-
-            if (tabsScrollView != null) {
-                tabsScrollView.getLayoutParams().height = ViewGroup.LayoutParams.WRAP_CONTENT;
-                tabsScrollView.requestLayout();
-            }
-        }
-
-        hideDummyTab();
-        triggerLayoutFix(tabHost);
-    }
-
+    /**
+     * 用页面顶栏代替系统 ActionBar：全屏时隐藏，退出全屏时恢复。
+     */
     private void toggleActionBar(boolean show) {
-        if (NotPipe.SDK >= 11) {
-            try {
-                Object actionBar = Activity.class.getMethod("getActionBar").invoke(this);
-                if (actionBar != null) {
-                    actionBar.getClass().getMethod(show ? "show" : "hide").invoke(actionBar);
-                }
-            } catch (Exception ignored) {}
+        View topBar = findViewById(R.id.topbar);
+        if (topBar != null) {
+            topBar.setVisibility(show ? View.VISIBLE : View.GONE);
         }
-        try {
-            View titleView = getWindow().findViewById(android.R.id.title);
-            if (titleView != null) {
-                titleView.setVisibility(show ? View.VISIBLE : View.GONE);
-                if (titleView.getParent() instanceof View) {
-                    ((View) titleView.getParent()).setVisibility(show ? View.VISIBLE : View.GONE);
-                }
-            }
-        } catch (Exception ignored) {}
     }
 
     private void enterFullscreenMode() {
@@ -1423,9 +1287,9 @@ public class VideoActivity extends Activity {
         if (scrollView != null) scrollView.setVisibility(View.GONE);
         if (videoFrame != null) videoFrame.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.FILL_PARENT, ViewGroup.LayoutParams.FILL_PARENT, 1.0f));
 
-        View tabHost = findViewById(android.R.id.tabhost);
-        if (tabHost != null && tabHost.getParent() instanceof View) {
-            ((View) tabHost.getParent()).setVisibility(View.GONE);
+        View tabsSection = findViewById(R.id.tabs_section);
+        if (tabsSection != null) {
+            tabsSection.setVisibility(View.GONE);
         }
 
         FrameLayout.LayoutParams videoParams = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.FILL_PARENT, ViewGroup.LayoutParams.FILL_PARENT);
@@ -1465,12 +1329,9 @@ public class VideoActivity extends Activity {
         systemUiHandler.removeCallbacks(hideSystemUiRunnable);
         if (scrollView != null) scrollView.setVisibility(View.VISIBLE);
         if (videoFrame != null) videoFrame.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.FILL_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        View tabHost = findViewById(android.R.id.tabhost);
-        if (tabHost != null && tabHost.getParent() instanceof View) {
-            ((View) tabHost.getParent()).setVisibility(View.VISIBLE);
-        }
-        if (isTablet()) {
-            applyTabletLayout(getResources().getConfiguration().orientation);
+        View tabsSection = findViewById(R.id.tabs_section);
+        if (tabsSection != null) {
+            tabsSection.setVisibility(View.VISIBLE);
         }
         FrameLayout.LayoutParams videoParams = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.FILL_PARENT, ViewGroup.LayoutParams.FILL_PARENT);
         videoParams.gravity = android.view.Gravity.CENTER;
@@ -1607,6 +1468,17 @@ public class VideoActivity extends Activity {
                 showShareMenuDialog();
             }
         });
+
+        // 没有 ActionBar 之后，画质切换放到操作行
+        View qualityBtn = findViewById(R.id.quality_btn);
+        if (qualityBtn != null) {
+            qualityBtn.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    showQualityDialog();
+                }
+            });
+        }
 
         TextView playbackInfo = (TextView) findViewById(R.id.playback_info);
         playbackInfo.setText(getString(R.string.playback_via, getString(R.string.loading_)));
@@ -1775,51 +1647,25 @@ public class VideoActivity extends Activity {
         }
     }
 
-    private void setupTabHost() {
-        final TabHost tabHost = (TabHost) findViewById(android.R.id.tabhost);
-        if (tabHost == null) return;
-        if (tabHost.getTabWidget() != null && tabHost.getTabWidget().getChildCount() > 0) {
-            tabHost.clearAllTabs();
-        }
-        tabHost.setup();
-        // Android Holo has a bug where the first tab gets randomly removed in landscape orientation. It gets back again when the user enters and
-        // exits full screen mode, and it isn't present in normal non-tablet UI, so we use a dummy tab as a tablet workaround
-        boolean hasDummy = false;
-        if (isTablet() && NotPipe.SDK >= 11) {
-            tabHost.addTab(tabHost.newTabSpec("dummy").setIndicator("").setContent(new TabHost.TabContentFactory() {
-                public View createTabContent(String tag) {
-                    return new View(VideoActivity.this);
+    /**
+     * 相关视频 / 评论两页签，换成药丸分页条（原来用 TabHost）。
+     */
+    private void setupWatchTabs() {
+        WatchTabStrip strip = (WatchTabStrip) findViewById(R.id.video_tabs);
+        if (strip == null) return;
+        strip.setTabs(new String[] {
+                getString(R.string.related),
+                getString(R.string.comments)
+        });
+        strip.setOnTabChangedListener(new WatchTabStrip.OnTabChangedListener() {
+            @Override
+            public void onTabChanged(int index) {
+                showVideoTab(index);
+                if (index == 0) {
+                    loadRelatedVideos();
+                } else {
+                    loadComments();
                 }
-            }));
-            hasDummy = true;
-        }
-        tabHost.addTab(tabHost.newTabSpec("related").setIndicator(getString(R.string.related)).setContent(R.id.related));
-        tabHost.addTab(tabHost.newTabSpec("comments").setIndicator(getString(R.string.comments)).setContent(R.id.comments));
-
-        TabWidget widget = tabHost.getTabWidget();
-        if (widget != null) {
-            if (isTablet() && NotPipe.SDK >= 11) {
-                hideDummyTab();
-            } else if (NotPipe.SDK < 11) {
-                int height = (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 33f, getResources().getDisplayMetrics());
-                for (int i = 0; i < widget.getChildCount(); i++) {
-                    View child = widget.getChildAt(i);
-                    if (child != null && child.getLayoutParams() != null) {
-                        child.getLayoutParams().height = height;
-                    }
-                }
-            }
-        }
-        tabHost.setOnTabChangedListener(new TabHost.OnTabChangeListener() {
-            public void onTabChanged(final String tabId) {
-                tabHost.post(new Runnable() {
-                    @Override
-                    public void run() {
-                        if ("related".equals(tabId)) loadRelatedVideos();
-                        else loadComments();
-                    }
-                });
-
                 Runnable layoutFix = new Runnable() {
                     @Override
                     public void run() {
@@ -1841,9 +1687,23 @@ public class VideoActivity extends Activity {
                 }
             }
         });
+        showVideoTab(0);
+    }
 
-        // If a dummy tab was inserted at index 0, select the "related" tab (index 1) explicitly
-        if (hasDummy) tabHost.setCurrentTab(1);
+    private void showVideoTab(int index) {
+        View related = findViewById(R.id.related);
+        View comments = findViewById(R.id.comments);
+        if (related != null) related.setVisibility(index == 0 ? View.VISIBLE : View.GONE);
+        if (comments != null) comments.setVisibility(index == 1 ? View.VISIBLE : View.GONE);
+    }
+
+    /**
+     * 当前页签标签，保持和旧 TabHost 的 tag 一致（related / comments）。
+     */
+    private String currentTabTag() {
+        WatchTabStrip strip = (WatchTabStrip) findViewById(R.id.video_tabs);
+        if (strip == null) return "related";
+        return strip.getCurrentTab() == 0 ? "related" : "comments";
     }
 
     private void setupScrollHandler() {
@@ -2121,9 +1981,9 @@ public class VideoActivity extends Activity {
         ImageLoader.loadImage(video.thumbnail, thumbnail, false);
         ImageLoader.loadImage(video.channelThumbnail, channelThumbnail, false);
 
-        View tabHostView = findViewById(android.R.id.tabhost);
-        if (tabHostView != null) {
-            tabHostView.setVisibility(View.VISIBLE);
+        View tabsSection = findViewById(R.id.tabs_section);
+        if (tabsSection != null) {
+            tabsSection.setVisibility(View.VISIBLE);
         }
 
         setupAuthUI();

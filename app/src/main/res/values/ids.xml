@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 顶栏固定 ID，方便代码里用 addRule 拼装（不依赖 API 17 的 generateViewId） -->
+    <item name="watch_topbar_back" type="id" />
+    <item name="watch_topbar_title" type="id" />
+    <item name="watch_topbar_clock" type="id" />
+</resources>

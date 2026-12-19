@@ -167,6 +167,7 @@
     <string name="logged_in">Logged in</string>
     <string name="logged_out">Logged out</string>
     <string name="logout_failed">Logout failed</string>
+    <string name="search_hint">搜索</string>
     <string name="search_failed">Search failed: %s</string>
     <string name="subscriptions_failed">Subscriptions failed: %s</string>
     <string name="channel_videos_failed">Channel videos failed: %s</string>
@@ -183,4 +184,18 @@
     <string name="instance_connect_failed">Failed to connect to this instance.</string>
     <string name="fetch_video_url_failed">Failed to fetch video URL</string>
     <string name="download_failed_retries">Download failed after multiple attempts.</string>
+
+    <!-- 手表外观设置 -->
+    <string name="watch_ui_section">外观</string>
+    <string name="watch_ui_scale">界面缩放</string>
+    <string name="watch_ui_theme">主题</string>
+    <string name="watch_ui_shape">屏幕形状</string>
+    <string name="watch_ui_low_perf">低性能模式</string>
+    <string name="watch_ui_chin">圆屏下巴留白</string>
+    <string name="watch_ui_restart">已保存，重启应用后生效</string>
+    <string name="watch_ui_auto">自动</string>
+    <string name="watch_ui_light">浅色</string>
+    <string name="watch_ui_dark">深色</string>
+    <string name="watch_ui_round">圆屏</string>
+    <string name="watch_ui_square">方屏</string>
 </resources>

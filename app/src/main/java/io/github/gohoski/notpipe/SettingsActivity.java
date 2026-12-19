@@ -1,12 +1,12 @@
 package io.github.gohoski.notpipe;
 
-import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
+import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.CompoundButton;
@@ -19,14 +19,16 @@ import io.github.gohoski.notpipe.api.Manager;
 import io.github.gohoski.notpipe.config.Config;
 import io.github.gohoski.notpipe.config.ConfigManager;
 import io.github.gohoski.notpipe.ui.InstanceSection;
+import io.github.gohoski.notpipe.ui.watch.BaseWatchActivity;
 import io.github.gohoski.notpipe.util.InstancesUpdater;
 import io.github.gohoski.notpipe.util.LegacyTask;
+import org.uikit.UikitConfig;
 
 /**
  * Settings activity for managing API instances and app settings.
  * API instances are added programmatically, general settings are in the layout.
  */
-public class SettingsActivity extends Activity implements InstancesUpdater.OnInstancesUpdatedListener {
+public class SettingsActivity extends BaseWatchActivity implements InstancesUpdater.OnInstancesUpdatedListener {
     private LinearLayout apiInstancesContainer;
     private Button showInstancesButton;
     private CheckBox updateInstancesChk, streamPlaybackChk, convertVideosChk, asyncUriChk;
@@ -54,6 +56,7 @@ public class SettingsActivity extends Activity implements InstancesUpdater.OnIns
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_settings);
+        bindTopBar(R.id.topbar, R.string.settings);
 
         context = this;
         configManager = ConfigManager.getInstance();
@@ -198,6 +201,128 @@ public class SettingsActivity extends Activity implements InstancesUpdater.OnIns
                 showClearCacheDialog();
             }
         });
+
+        setupWatchUiSection();
+    }
+
+    /**
+     * 外观分区：界面缩放 / 主题 / 屏幕形状 / 低性能 / 下巴留白。
+     * 这些值由 wear-uikit 统一读取，改动后需要重启应用才完全生效。
+     */
+    private void setupWatchUiSection() {
+        final Spinner scaleSpinner = (Spinner) findViewById(R.id.ui_scale_spinner);
+        final Spinner themeSpinner = (Spinner) findViewById(R.id.ui_theme_spinner);
+        final Spinner shapeSpinner = (Spinner) findViewById(R.id.ui_shape_spinner);
+        final CheckBox lowPerfChk = (CheckBox) findViewById(R.id.ui_low_perf_chk);
+        final CheckBox chinChk = (CheckBox) findViewById(R.id.ui_chin_chk);
+        if (scaleSpinner == null || themeSpinner == null || shapeSpinner == null) return;
+
+        final float[] scales = new float[] { 0.85f, 0.9f, 1.0f, 1.1f, 1.15f };
+        final String[] scaleLabels = new String[scales.length];
+        for (int i = 0; i < scales.length; i++) {
+            scaleLabels[i] = Math.round(scales[i] * 100) + "%";
+        }
+        ArrayAdapter<String> scaleAdapter = new ArrayAdapter<String>(context,
+                android.R.layout.simple_spinner_item, scaleLabels);
+        scaleAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        scaleSpinner.setAdapter(scaleAdapter);
+
+        final String[] themeValues = new String[] {
+                UikitConfig.THEME_AUTO, UikitConfig.THEME_LIGHT, UikitConfig.THEME_DARK
+        };
+        ArrayAdapter<String> themeAdapter = new ArrayAdapter<String>(context,
+                android.R.layout.simple_spinner_item,
+                new String[] { getString(R.string.watch_ui_auto),
+                        getString(R.string.watch_ui_light),
+                        getString(R.string.watch_ui_dark) });
+        themeAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        themeSpinner.setAdapter(themeAdapter);
+
+        final int[] shapeValues = new int[] {
+                UikitConfig.SHAPE_AUTO, UikitConfig.SHAPE_ROUND, UikitConfig.SHAPE_SQUARE
+        };
+        ArrayAdapter<String> shapeAdapter = new ArrayAdapter<String>(context,
+                android.R.layout.simple_spinner_item,
+                new String[] { getString(R.string.watch_ui_auto),
+                        getString(R.string.watch_ui_round),
+                        getString(R.string.watch_ui_square) });
+        shapeAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        shapeSpinner.setAdapter(shapeAdapter);
+
+        // 回填当前值（先设值再挂监听，避免初始化时误触发）
+        float currentScale = UikitConfig.getUiScale(context);
+        int scaleIndex = 2;
+        for (int i = 0; i < scales.length; i++) {
+            if (Math.abs(scales[i] - currentScale) < 0.001f) scaleIndex = i;
+        }
+        scaleSpinner.setSelection(scaleIndex, false);
+
+        String themeMode = UikitConfig.getThemeMode(context);
+        int themeIndex = 0;
+        for (int i = 0; i < themeValues.length; i++) {
+            if (themeValues[i].equals(themeMode)) themeIndex = i;
+        }
+        themeSpinner.setSelection(themeIndex, false);
+
+        int shape = UikitConfig.getScreenShape(context);
+        int shapeIndex = 0;
+        for (int i = 0; i < shapeValues.length; i++) {
+            if (shapeValues[i] == shape) shapeIndex = i;
+        }
+        shapeSpinner.setSelection(shapeIndex, false);
+
+        if (lowPerfChk != null) lowPerfChk.setChecked(UikitConfig.isLowPerf(context));
+        if (chinChk != null) chinChk.setChecked(UikitConfig.isChinPaddingEnabled(context));
+
+        scaleSpinner.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(android.widget.AdapterView<?> parent, View view, int position, long id) {
+                UikitConfig.setUiScale(context, scales[position]);
+                Toast.makeText(context, R.string.watch_ui_restart, Toast.LENGTH_SHORT).show();
+            }
+
+            @Override
+            public void onNothingSelected(android.widget.AdapterView<?> parent) {}
+        });
+
+        themeSpinner.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(android.widget.AdapterView<?> parent, View view, int position, long id) {
+                UikitConfig.setThemeMode(context, themeValues[position]);
+                Toast.makeText(context, R.string.watch_ui_restart, Toast.LENGTH_SHORT).show();
+            }
+
+            @Override
+            public void onNothingSelected(android.widget.AdapterView<?> parent) {}
+        });
+
+        shapeSpinner.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(android.widget.AdapterView<?> parent, View view, int position, long id) {
+                UikitConfig.setScreenShape(context, shapeValues[position]);
+                Toast.makeText(context, R.string.watch_ui_restart, Toast.LENGTH_SHORT).show();
+            }
+
+            @Override
+            public void onNothingSelected(android.widget.AdapterView<?> parent) {}
+        });
+
+        if (lowPerfChk != null) {
+            lowPerfChk.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+                @Override
+                public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
+                    UikitConfig.setLowPerf(context, isChecked);
+                }
+            });
+        }
+        if (chinChk != null) {
+            chinChk.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+                @Override
+                public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
+                    UikitConfig.setChinPaddingEnabled(context, isChecked);
+                }
+            });
+        }
     }
 
     /**

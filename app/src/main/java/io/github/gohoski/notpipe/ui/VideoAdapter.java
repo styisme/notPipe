@@ -49,8 +49,8 @@ public class VideoAdapter extends ArrayAdapter<VideoInfo> implements ChannelIcon
         this.isNoIconLayout = resource == R.layout.item_video_noicon;
         this.inflater = ((Activity) context).getLayoutInflater();
         this.isInChannelActivity = isInChannelActivity;
-        this.itemHorizontalPadding = (int) TypedValue.applyDimension(
-                TypedValue.COMPLEX_UNIT_DIP, 24, context.getResources().getDisplayMetrics());
+        // 手表版：横向留白交给 WatchUi.applyListInsets 统一处理，卡片自己贴边
+        this.itemHorizontalPadding = 0;
         this.gridItemHeight = (int) TypedValue.applyDimension(
                 TypedValue.COMPLEX_UNIT_DIP, this.isFullLayout ? 250 : 220, context.getResources().getDisplayMetrics());
     }

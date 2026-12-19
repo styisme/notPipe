@@ -19,8 +19,6 @@ import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.ScrollView;
 import android.widget.Spinner;
-import android.widget.TabHost;
-import android.widget.TabWidget;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -35,6 +33,9 @@ import io.github.gohoski.notpipe.api.ContentUnavailableException;
 import io.github.gohoski.notpipe.data.Channel;
 import io.github.gohoski.notpipe.data.VideoInfo;
 import io.github.gohoski.notpipe.ui.VideoAdapter;
+import io.github.gohoski.notpipe.ui.watch.BaseWatchActivity;
+import io.github.gohoski.notpipe.ui.watch.WatchTabStrip;
+import io.github.gohoski.notpipe.ui.watch.WatchUi;
 import io.github.gohoski.notpipe.util.ImageLoader;
 import io.github.gohoski.notpipe.util.LegacyTask;
 
@@ -42,7 +43,7 @@ import io.github.gohoski.notpipe.util.LegacyTask;
  * Created by Gleb on 12.03.2026.
  */
 
-public class ChannelActivity extends Activity {
+public class ChannelActivity extends BaseWatchActivity {
     Metadata api;
     ChannelApi channelApi;
     String channelId;
@@ -52,7 +53,8 @@ public class ChannelActivity extends Activity {
     ImageView banner;
     boolean isDestroyedFlag = false;
 
-    TabHost tabHost;
+    WatchTabStrip tabStrip;
+    boolean hasForYouTab = false;
     AbsListView forYouList;
     AbsListView videosList;
     VideoAdapter forYouAdapter;
@@ -78,6 +80,7 @@ public class ChannelActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_channel);
+        bindTopBar(R.id.topbar, R.string.channel);
 
         channelId = getIntent().getStringExtra("ID");
         channelLayout = (LinearLayout) findViewById(R.id.channel);
@@ -105,15 +108,19 @@ public class ChannelActivity extends Activity {
     }
 
     private void setupTabs(final boolean hasForYou, final boolean hasLatestFallback) {
-        tabHost = (TabHost) findViewById(android.R.id.tabhost);
-        tabHost.setup();
+        tabStrip = (WatchTabStrip) findViewById(R.id.channel_tabs);
+        if (tabStrip == null) return;
+        hasForYouTab = hasForYou;
+        tabStrip.setVisibility(View.VISIBLE);
+        tabStrip.setTabs(hasForYou
+                ? new String[] { getString(R.string.for_you), getString(R.string.videos) }
+                : new String[] { getString(R.string.videos) });
 
         if (hasForYou) {
-            tabHost.addTab(tabHost.newTabSpec("for_you").setIndicator(getString(R.string.for_you)).setContent(R.id.for_you));
-
             forYouList = (AbsListView) findViewById(R.id.for_you_list);
             findViewById(R.id.for_you_loading).setVisibility(View.GONE);
             forYouList.setVisibility(View.VISIBLE);
+            WatchUi.applyListInsets(forYouList, 0, 0);
 
             int forYouLayout = forYouList instanceof GridView
                     ? R.layout.item_video_noicon
@@ -131,12 +138,13 @@ public class ChannelActivity extends Activity {
             });
         }
 
-        tabHost.addTab(tabHost.newTabSpec("videos").setIndicator(getString(R.string.videos)).setContent(R.id.videos));
+        AbsListView videosListView = (AbsListView) findViewById(R.id.videos_list);
+        if (videosListView != null) {
+            WatchUi.applyListInsets(videosListView, 0, 0);
+        }
 
         sortingSpinner = (Spinner) findViewById(R.id.sorting_spinner);
-        if (NotPipe.SDK < 11 && sortingSpinner != null) {
-            sortingSpinner.setVisibility(View.GONE);
-        } else {
+        if (sortingSpinner != null) {
             ArrayAdapter<String> spinnerAdapter = new ArrayAdapter<String>(context,
                     android.R.layout.simple_spinner_item,
                     new String[] {
@@ -159,42 +167,32 @@ public class ChannelActivity extends Activity {
             });
         }
 
-        tabHost.setOnTabChangedListener(new TabHost.OnTabChangeListener() {
+        tabStrip.setOnTabChangedListener(new WatchTabStrip.OnTabChangedListener() {
             @Override
-            public void onTabChanged(String tabId) {
-                if ("videos".equals(tabId)) {
-                    if (currentSort == 0 && hasLatestFallback && latestVideos != null) {
-                        displayVideos(latestVideos);
-                    } else {
-                        if (currentSort == 0 && latestVideos != null) {
-                            displayVideos(latestVideos);
-                        } else if (currentSort == 1 && popularVideos != null) {
-                            displayVideos(popularVideos);
-                        } else {
-                            new LoadVideosTask().execute(channelId);
-                        }
-                    }
-                }
+            public void onTabChanged(int index) {
+                showChannelTab(index);
             }
         });
 
-        if (!hasForYou) {
-            tabHost.setCurrentTabByTag("videos");
-            if (hasLatestFallback && latestVideos != null && currentSort == 0) {
+        showChannelTab(0);
+    }
+
+    /**
+     * 频道页签切换：有"为你推荐"时索引 0 是推荐，其余情况 0 就是视频列表。
+     */
+    private void showChannelTab(int index) {
+        View forYou = findViewById(R.id.for_you);
+        View videos = findViewById(R.id.videos);
+        boolean showForYou = hasForYouTab && index == 0;
+        if (forYou != null) forYou.setVisibility(showForYou ? View.VISIBLE : View.GONE);
+        if (videos != null) videos.setVisibility(showForYou ? View.GONE : View.VISIBLE);
+        if (!showForYou) {
+            if (currentSort == 0 && latestVideos != null) {
                 displayVideos(latestVideos);
+            } else if (currentSort == 1 && popularVideos != null) {
+                displayVideos(popularVideos);
             } else {
                 new LoadVideosTask().execute(channelId);
-            }
-        }
-
-        if (NotPipe.SDK < 11) {
-            int height = (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 33f, getResources().getDisplayMetrics());
-            TabWidget widget = tabHost.getTabWidget();
-            for (int i = 0; i < widget.getChildCount(); i++) {
-                View child = widget.getChildAt(i);
-                if (child != null && child.getLayoutParams() != null) {
-                    child.getLayoutParams().height = height;
-                }
             }
         }
     }
@@ -374,8 +372,8 @@ public class ChannelActivity extends Activity {
                 forYouVideos = channel.videos;
                 findViewById(R.id.loading).setVisibility(View.GONE);
                 setupTabs(true, false);
-                if (tabHost != null) {
-                    tabHost.setVisibility(View.VISIBLE);
+                if (tabStrip != null) {
+                    tabStrip.setVisibility(View.VISIBLE);
                 }
             } else {
                 new LoadChannelVideosFallbackTask().execute(channelId, channel.title);
@@ -392,8 +390,8 @@ public class ChannelActivity extends Activity {
             if (banner != null) {
                 banner.setVisibility(View.VISIBLE);
             }
-            if (tabHost != null) {
-                tabHost.setVisibility(View.GONE);
+            if (tabStrip != null) {
+                tabStrip.setVisibility(View.GONE);
             }
         }
 
@@ -450,8 +448,8 @@ public class ChannelActivity extends Activity {
                 setupTabs(false, false);
             }
 
-            if (tabHost != null) {
-                tabHost.setVisibility(View.VISIBLE);
+            if (tabStrip != null) {
+                tabStrip.setVisibility(View.VISIBLE);
             }
         }
     }
